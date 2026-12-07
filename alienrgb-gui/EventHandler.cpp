@@ -349,6 +349,9 @@ static VOID CALLBACK CCreateProc(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWN
 
 	if (idObject == OBJID_WINDOW && idChild == CHILDID_SELF && conf->FindProfileByApp(GetProcessData(hwnd))) {
 		DebugPrint("Events: triggered\n");
+		if (conf->noDesktop && dwEvent == EVENT_OBJECT_DESTROY) {
+			eve->SwitchActiveProfile(NULL);
+		}
 		eve->CheckProfileChange();
 	}
 }
