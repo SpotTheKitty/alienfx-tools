@@ -261,6 +261,8 @@ DWORD WINAPI FFTProc(LPVOID lpParam)
 			}
 
 			fxhl->RefreshHaptics();
+			// Limit update time for slower devices
+			Sleep(60);
 		}
 	}
 	delete[] padded_in;

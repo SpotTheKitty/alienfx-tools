@@ -92,7 +92,7 @@ void SetMappingData(HWND hDlg) {
 	DrawFreq(GetDlgItem(hDlg, IDC_LEVELS));
 	RedrawButton(GetDlgItem(hDlg, IDC_BUTTON_LPC), freqBlock ? MakeRGB(freqBlock->colorfrom) : 0xff000000);
 	RedrawButton(GetDlgItem(hDlg, IDC_BUTTON_HPC), freqBlock ? MakeRGB(freqBlock->colorto) : 0xff000000);
-	CheckDlgButton(hDlg, IDC_CHECK_RANDOM, freqBlock ? freqBlock->colorto.br : 0);
+	CheckDlgButton(hDlg, IDC_CHECK_RANDOM, freqBlock && freqBlock->colorto.br ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void SetFreqGroups(HWND hDlg) {
