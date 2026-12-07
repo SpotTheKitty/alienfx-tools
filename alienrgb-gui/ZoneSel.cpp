@@ -165,6 +165,11 @@ BOOL CALLBACK ZoneSelectionDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM
 		zsDlg = hDlg;
 		UpdateCombo(GetDlgItem(hDlg, IDC_COMBO_GAUGE), gaugetypes);
 	} break;
+	//case WM_SHOWWINDOW:
+	//	if (wParam) {
+	//		UpdateCombo(GetDlgItem(hDlg, IDC_COMBO_GAUGE), gaugetypes);
+	//	}
+	//	break;
 	case WM_COMMAND: {
 		switch (LOWORD(wParam))
 		{

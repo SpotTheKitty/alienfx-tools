@@ -129,9 +129,11 @@ void UpdateProfileList();
 void SetMainTabs();
 
 void SelectProfile(profile* prof = conf->activeProfile) {
+	conf->activeProfile = prof;
+	activeMapping = conf->activeProfile->lightsets.size() ? &conf->activeProfile->lightsets.front() : NULL;
 	if (!dDlg) {
-		eve->SwitchActiveProfile(prof);
-		activeMapping = conf->activeProfile->lightsets.size() ? &conf->activeProfile->lightsets.front() : NULL;
+		eve->SwitchActiveProfile(prof, true);
+		//activeMapping = conf->activeProfile->lightsets.size() ? &conf->activeProfile->lightsets.front() : NULL;
 		if (tabSel == TAB_FANS || tabSel == TAB_LIGHTS)
 			OnSelChanged();
 	}
@@ -145,6 +147,7 @@ void UpdateLightDevices() {
 			//fxhl->updateAllowed = true;
 			for (auto& fxd : conf->afx_dev.fxdevs) {
 				if (fxd.arrived) {
+					fxhl->SetState(true);
 					fxhl->UpdateGlobalEffect(&fxd);
 					fxhl->QueryCommand(fxd.pid, LightQueryElement({ 0, 2 }));
 				}
@@ -295,18 +298,21 @@ void OnSelChanged()
 		tabSel = (int)tie.lParam;
 
 		// Destroy the current child dialog box, if any.
-		if (pHdr->hwndDisplay)
-			DestroyWindow(pHdr->hwndDisplay);
+		if (pHdr->hwndDisplay) {
+			ShowWindow(pHdr->hwndDisplay, SW_HIDE);
+			//EnableWindow(pHdr->hwndControl, false);
+			//DestroyWindow(pHdr->hwndDisplay);
 			//SendMessage(pHdr->hwndDisplay, WM_DESTROY, 0, 0);
-
-		pHdr->hwndDisplay = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabSel], hwndDlg, pHdr->apProc[tabSel]);
+		}
+		RedrawWindow(hwndDlg, NULL, 0, RDW_FRAME | RDW_INVALIDATE);
+		pHdr->hwndDisplay = pHdr->dlHandles[tabSel];//CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabSel], hwndDlg, pHdr->apProc[tabSel]);
+		ShowWindow(pHdr->hwndDisplay, SW_SHOW);
 		ResizeTab(pHdr->hwndDisplay);
 	}
 }
 
 void UpdateProfileList() {
 	if (IsWindowVisible(mDlg)) {
-		//activeMapping = NULL;
 		HWND profile_list = GetDlgItem(mDlg, IDC_PROFILES);
 		EnableWindow(GetDlgItem(mDlg, IDC_PROFILE_EFFECTS), conf->enableEffects);
 		CheckDlgButton(mDlg, IDC_PROFILE_EFFECTS, conf->activeProfile->effmode);
@@ -345,10 +351,15 @@ void ClearOldTabs(HWND tab) {
 
 	if (pHdr) {
 		// close tab dialog and clean data
-		DestroyWindow(pHdr->hwndControl);
-		DestroyWindow(pHdr->hwndDisplay);
-		delete[] pHdr->apRes;
-		delete[] pHdr->apProc;
+		//DestroyWindow(pHdr->hwndControl);
+		//DestroyWindow(pHdr->hwndDisplay);
+		//delete[] pHdr->apRes;
+		//delete[] pHdr->apProc;
+		int size = TabCtrl_GetItemCount(tab);
+		for (int i = 0; i < size; i++) {
+			DestroyWindow(pHdr->dlHandles[i]);
+		}
+		delete[] pHdr->dlHandles;
 		delete pHdr;
 		TabCtrl_DeleteAllItems(tab);
 	}
@@ -361,8 +372,9 @@ void CreateTabControl(HWND parent, int tabsize, const char* names[], const DWORD
 	DLGHDR* pHdr = new DLGHDR{ 0 };
 	SetWindowLongPtr(parent, GWLP_USERDATA, (LONG_PTR)pHdr);
 
-	pHdr->apRes = new DLGTEMPLATE*[tabsize];
-	pHdr->apProc = new DLGPROC[tabsize];
+	//pHdr->apRes = new DLGTEMPLATE*[tabsize];
+	//pHdr->apProc = new DLGPROC[tabsize];
+	pHdr->dlHandles = new HWND[tabsize];
 
 	TCITEM tie{ TCIF_TEXT | TCIF_PARAM };
 
@@ -373,13 +385,14 @@ void CreateTabControl(HWND parent, int tabsize, const char* names[], const DWORD
 				break;
 			case 1: if (!mon) continue;
 			}
-		pHdr->apRes[i] = (DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(resID[i]), RT_DIALOG)));
+		DLGTEMPLATE* apRes = (DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(resID[i]), RT_DIALOG)));
 		tie.pszText = (LPSTR)names[i]/*.c_str()*/;
 		tie.lParam = i;
-		pHdr->apProc[i] = func[i];
+		//pHdr->apProc[i] = func[i];
+		pHdr->dlHandles[i] = CreateDialogIndirect(hInst, apRes, parent, func[i]);
 		int pos = TabCtrl_InsertItem(parent, i, (LPARAM)&tie);
-		if ((tabsize < 5 && i == tabSel) || (tabsize > 4 && i == tabLightSel))
-			TabCtrl_SetCurSel(parent, pos);
+		//if ((tabsize < 5 && i == tabSel) || (tabsize > 4 && i == tabLightSel))
+		//	TabCtrl_SetCurSel(parent, pos);
 	}
 }
 
@@ -407,9 +420,9 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 	case WM_INITDIALOG:
 	{
 		conf->niData.hWnd = mDlg = hDlg;
+		SetMainTabs();
 		while (!conf->SetIconState(conf->updateCheck))
 			Sleep(100);
-		SetMainTabs();
 	} break;
 	case WM_COMMAND:
 	{
@@ -421,6 +434,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			break;
 		case IDM_EXIT: case IDC_BUTTON_MINIMIZE:
 			//eve->notInDestroy = false;
+			//SendMessage(hDlg, WM_DESTROY, 0, 0);
 			DestroyWindow(hDlg);
 			break;
 		case IDM_ABOUT:
@@ -471,8 +485,8 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			if (pos->flags & SWP_HIDEWINDOW) {
 				eve->StartProfiles();
 				DLGHDR* pHdr = (DLGHDR*)GetWindowLongPtr(tab_list, GWLP_USERDATA);
-				DestroyWindow(pHdr->hwndDisplay);
-				pHdr->hwndDisplay = NULL;
+				ShowWindow(pHdr->hwndDisplay, SW_HIDE);
+				//pHdr->hwndDisplay = NULL;
 			}
 			else
 				if (!(pos->flags & SWP_NOSIZE) && (pos->cx || pos->cy)) {
@@ -567,29 +581,6 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			break;
 		case WM_MOUSEMOVE:
 			if (!toolTipShown) {
-				//TRACKMOUSEEVENT tme{};
-				//tme.cbSize = sizeof(TRACKMOUSEEVENT);
-				//tme.dwFlags = TME_HOVER | TME_LEAVE | TME_NONCLIENT;
-				//tme.hwndTrack = hDlg;
-				//tme.dwHoverTime = HOVER_DEFAULT;
-				//TrackMouseEvent(&tme);
-				//string name = conf->activeProfile->name;
-				//if (conf->stateEffects) {
-				//	name.append(string("\nEffects: ") + (eve->sysmon ? "M" : "m")
-				//		+ (eve->capt ? "A" : "a")
-				//		+ (eve->audio ? "H" : "h")
-				//		+ (eve->grid ? "G" : "g"));
-				//}
-				//if (mon) {
-				//	WORD powerMode = mon->GetSensorData();
-				//	name.append(string("\n") + fan_conf->GetPowerName(&mon->acpi->powers, powerMode));
-				//	for (int i = 0; i < mon->fansize; i++) {
-				//		name.append("\n" + GetFanName(i, true));
-				//	}
-				//}
-				//conf->niData.szTip[127] = 0;
-				//strcpy_s(conf->niData.szTip, min(127, name.length() + 1), name.c_str());
-				//Shell_NotifyIcon(NIM_MODIFY, &conf->niData);
 				toolTipShown = true;
 				SetTimer(hDlg, 1, 30000, NULL);
 				SetTimer(hDlg, 2, 300, NULL);
@@ -757,6 +748,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 		case 5: // effects
 			conf->enableEffects = !conf->enableEffects;
 			UpdateState(true);
+			SelectProfile();
 			break;
 		case 6: // profile autoswitch
 			eve->ToggleProfiles();
@@ -786,6 +778,8 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 		SendMessage(hDlg, WM_SIZE, SIZE_MINIMIZED, 0);
 		break;
 	case WM_DESTROY:
+		KillTimer(hDlg, 1);
+		KillTimer(hDlg, 2);
 		Shell_NotifyIcon(NIM_DELETE, &conf->niData);
 		PostQuitMessage(0);
 		break;

@@ -356,19 +356,10 @@ BOOL CALLBACK TabDevicesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 	{
 	case WM_INITDIALOG:
 	{
-		dDlg = hDlg;
-		eve->ChangeEffects(true);
-		fxhl->Stop();
-		fxhl->UpdateGlobalEffect(NULL, true);
-		// Reset brightness
-		for (auto& dev : conf->afx_dev.fxdevs)
-			conf->afx_dev.SetDeviceBrightness(&dev, 255, true);
-
 		if (!activeDevice)
 			activeDevice = &conf->afx_dev.fxdevs.front();
 
 		CreateGridBlock(gridTab, (DLGPROC)TabGrid, true);
-		RedrawDevList();
 
 		oldproc = (WNDPROC)SetWindowLongPtr(GetDlgItem(hDlg, IDC_EDIT_GRID), GWLP_WNDPROC, (LONG_PTR)GridNameEdit);
 
@@ -663,13 +654,32 @@ BOOL CALLBACK TabDevicesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 	case WM_DRAWITEM:
 		RedrawButton(((DRAWITEMSTRUCT*)lParam)->hwndItem, MakeRGB(conf->testColor));
 		break;
-	case WM_DESTROY:
-	{
-		fxhl->UpdateGlobalEffect(NULL);
-		fxhl->Start();
-		eve->ChangeEffectMode();
-		dDlg = NULL;
-	} break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			dDlg = hDlg;
+			// stop lights
+			eve->ChangeEffects(true);
+			fxhl->Stop();
+			fxhl->UpdateGlobalEffect(NULL, true);
+			// Reset brightness
+			for (auto& dev : conf->afx_dev.fxdevs)
+				conf->afx_dev.SetDeviceBrightness(&dev, 255, true);
+			RedrawDevList();
+		}
+		else {
+			// start lights
+			dDlg = NULL;
+			if (!fxhl->updateAllowed) {
+				fxhl->UpdateGlobalEffect(NULL);
+				fxhl->Start();
+				eve->ChangeEffectMode();
+			}
+		}
+		break;
+	//case WM_DESTROY:
+	//{
+	//	dDlg = NULL;
+	//} break;
 	default: return false;
 	}
 	return true;

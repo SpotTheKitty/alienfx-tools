@@ -119,7 +119,6 @@ BOOL CALLBACK TabColorDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
 	{
 	case WM_INITDIALOG:
 	{
-		// Set types and gauge list...
 		UpdateCombo(GetDlgItem(hDlg, IDC_TYPE1), lightEffectNames);
 		// now sliders...
 		SendMessage(s1_slider, TBM_SETRANGE, true, MAKELPARAM(0, 255));
@@ -127,10 +126,15 @@ BOOL CALLBACK TabColorDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
 		//TBM_SETTICFREQ
 		SendMessage(s1_slider, TBM_SETTICFREQ, 32, 0);
 		SendMessage(l1_slider, TBM_SETTICFREQ, 32, 0);
-		CreateToolTip(s1_slider, sTip1);
-		CreateToolTip(l1_slider, sTip2);
-		RebuildEffectList(hDlg);
 	} break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			// Set types and gauge list...
+			CreateToolTip(s1_slider, sTip1);
+			CreateToolTip(l1_slider, sTip2);
+			//RebuildEffectList(hDlg);
+		}
+		break;
 	case WM_APP + 2: {
 		effID = 0;
 		RebuildEffectList(hDlg);
@@ -221,6 +225,8 @@ BOOL CALLBACK TabColorDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
 			}
 			break;
 		}
+		break;
+	case WM_DESTROY:
 		break;
 	default: return false;
 	}

@@ -116,12 +116,16 @@ BOOL CALLBACK TabGridDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPara
 		SendMessage(width_slider, TBM_SETRANGE, true, MAKELPARAM(1, 80));
 		SendMessage(gs_slider, TBM_SETRANGE, true, MAKELPARAM(5, 1000));
 		SendMessage(gs_slider, TBM_SETTICFREQ, 50, 0);
-		CreateToolTip(gs_slider, sTip1, conf->geTact);
-		CreateToolTip(speed_slider, sTip2);
-		CreateToolTip(width_slider, sTip3);
 		UpdateEffectInfo(hDlg);
 
 	} break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			CreateToolTip(gs_slider, sTip1, conf->geTact);
+			CreateToolTip(speed_slider, sTip2);
+			CreateToolTip(width_slider, sTip3);
+		}
+		break;
 	case WM_APP + 2: {
 		UpdateEffectInfo(hDlg);
 	} break;

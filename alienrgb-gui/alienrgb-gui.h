@@ -30,8 +30,9 @@
 typedef struct tag_dlghdr {
 	HWND hwndControl;       // control dialog
 	HWND hwndDisplay;   // current child dialog box
-	DLGTEMPLATE** apRes; // Dialog templates
-	DLGPROC* apProc; // dialog functions
+	//DLGTEMPLATE** apRes; // Dialog templates
+	//DLGPROC* apProc; // dialog functions
+	HWND* dlHandles; // dialog handles
 } DLGHDR;
 
 #define ind(_x, _y) (_y*conf->mainGrid->x+_x)

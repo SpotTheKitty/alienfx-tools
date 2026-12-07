@@ -67,19 +67,23 @@ BOOL CALLBACK TabAmbientDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 
         SendMessage(gridY, TBM_SETRANGE, true, MAKELPARAM(1, 10));
 
-        CreateToolTip(brSlider, sTip1, conf->amb_shift);
-
-        CreateToolTip(gridX, sTip2, conf->amb_grid.x);
-
-        CreateToolTip(gridY, sTip3, conf->amb_grid.y);
-
         // init grids...
         InitButtonZone(hDlg);
 
-        // Start UI update thread...
-        SetTimer(hDlg, 0, 300, NULL);
-
     } break;
+    case WM_SHOWWINDOW:
+        if (wParam) {
+            // Start UI update thread...
+            SetTimer(hDlg, 0, 300, NULL);
+            CreateToolTip(brSlider, sTip1, conf->amb_shift);
+            CreateToolTip(gridX, sTip2, conf->amb_grid.x);
+            CreateToolTip(gridY, sTip3, conf->amb_grid.y);
+        }
+        else {
+            // stop timer
+            KillTimer(hDlg, 0);
+        }
+        break;
     case WM_COMMAND:
         if (LOWORD(wParam) >= 2000 && HIWORD(wParam) == BN_CLICKED) { // grid button
             UINT id = LOWORD(wParam) - 2000;

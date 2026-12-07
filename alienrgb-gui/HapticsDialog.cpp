@@ -198,9 +198,7 @@ BOOL CALLBACK TabHapticsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 		CheckDlgButton(hDlg, conf->hap_inpType ? IDC_RADIO_INPUT : IDC_RADIO_OUTPUT, BST_CHECKED);
 
 		SetWindowLongPtr(GetDlgItem(hDlg, IDC_LEVELS), GWLP_WNDPROC, (LONG_PTR)FreqLevels);
-		CreateToolTip(GetDlgItem(hDlg, IDC_LEVELS), hToolTip);
-		// Start UI update...
-		SetTimer(GetDlgItem(hDlg, IDC_LEVELS), 0, 50, NULL);
+
 	}
 	break;
 	case WM_COMMAND:
@@ -257,6 +255,17 @@ BOOL CALLBACK TabHapticsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 			}
 		}
 	} break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			// Start UI update thread...
+			SetTimer(GetDlgItem(hDlg, IDC_LEVELS), 0, 50, NULL);
+			CreateToolTip(GetDlgItem(hDlg, IDC_LEVELS), hToolTip);
+		}
+		else {
+			// stop timer
+			KillTimer(hDlg, 0);
+		}
+		break;
 	case WM_APP + 2: {
 		if (activeMapping && freqItem >= activeMapping->haptics.size())
 			freqItem = (int)activeMapping->haptics.size() - 1;

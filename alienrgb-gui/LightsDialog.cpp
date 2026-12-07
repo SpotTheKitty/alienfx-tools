@@ -25,6 +25,8 @@ extern void ClearOldTabs(HWND);
 extern int tabLightSel;
 extern HWND zsDlg;
 
+HWND frameDialogue = NULL;
+
 void OnLightSelChanged(HWND hwndDlg);
 
 void UpdateZoneAndGrid() {
@@ -88,13 +90,15 @@ BOOL CALLBACK LightDlgFrame(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPara
 	return true;
 }
 
+
+
 void OnLightSelChanged(HWND hwndDlg)
 {
 	// Get the dialog header data.
 	DLGHDR* pHdr = (DLGHDR*)GetWindowLongPtr(hwndDlg, GWLP_USERDATA);
 
 	// Get the index of the selected tab.
-	int oldTab = tabLightSel;
+	//int oldTab = tabLightSel;
 	tabLightSel = TabCtrl_GetCurSel(hwndDlg);
 
 #ifndef _DEBUG
@@ -104,43 +108,64 @@ void OnLightSelChanged(HWND hwndDlg)
 		TabCtrl_SetCurSel(hwndDlg, tabLightSel);
 	}
 #endif
+	ShowWindow(pHdr->hwndDisplay, SW_HIDE);
+	ShowWindow(pHdr->hwndControl, SW_HIDE);
 
-	if (!pHdr->hwndDisplay)
-		if (tabLightSel != TAB_DEVICES)
-			pHdr->hwndDisplay = CreateDialogIndirect(hInst,
-				(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
-				hwndDlg, (DLGPROC)LightDlgFrame);
-		else
-			pHdr->hwndDisplay = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabLightSel], hwndDlg, pHdr->apProc[tabLightSel]);
-
-	if (pHdr->hwndDisplay) {
-		// create control block dialog
-		if (pHdr->hwndControl) {
-			DestroyWindow(pHdr->hwndControl);
-			pHdr->hwndControl = NULL;
-		}
-		if (tabLightSel == TAB_DEVICES) {
-			if (oldTab != TAB_DEVICES) {
-				DestroyWindow(pHdr->hwndDisplay);
-				pHdr->hwndDisplay = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabLightSel], hwndDlg, pHdr->apProc[tabLightSel]);
-			}
-		}
-		else {
-			if (oldTab == TAB_DEVICES) {
-				DestroyWindow(pHdr->hwndDisplay);
-				pHdr->hwndDisplay = CreateDialogIndirect(hInst,
-					(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
-					hwndDlg, (DLGPROC)LightDlgFrame);
-			}
-			pHdr->hwndControl = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabLightSel], pHdr->hwndDisplay, pHdr->apProc[tabLightSel]);
-			RECT mRect;
-			GetWindowRect(GetDlgItem(pHdr->hwndDisplay, IDC_STATIC_CONTROLS), &mRect);
-			ScreenToClient(pHdr->hwndDisplay, (LPPOINT)&mRect);
-			SetWindowPos(pHdr->hwndControl, NULL, mRect.left, mRect.top, 0, 0, SWP_SHOWWINDOW | SWP_NOSIZE | SWP_NOZORDER);
-			UpdateZoneList();
-		}
-		ResizeTab(pHdr->hwndDisplay);
+	if (tabLightSel == TAB_DEVICES) {
+		pHdr->hwndDisplay = pHdr->dlHandles[tabLightSel];
+		ShowWindow(pHdr->hwndDisplay, SW_SHOW);
 	}
+	else {
+		
+		pHdr->hwndDisplay = frameDialogue;
+		ShowWindow(pHdr->hwndDisplay, SW_SHOW);
+		pHdr->hwndControl = pHdr->dlHandles[tabLightSel];
+		SetParent(pHdr->hwndControl, frameDialogue);
+		ShowWindow(pHdr->hwndControl, SW_SHOW);
+		RECT mRect;
+		GetWindowRect(GetDlgItem(pHdr->hwndDisplay, IDC_STATIC_CONTROLS), &mRect);
+		ScreenToClient(pHdr->hwndDisplay, (LPPOINT)&mRect);
+		SetWindowPos(pHdr->hwndControl, NULL, mRect.left, mRect.top, 0, 0, SWP_SHOWWINDOW | SWP_NOSIZE | SWP_NOZORDER);
+		UpdateZoneList();
+	}
+	ResizeTab(pHdr->hwndDisplay);
+
+	//if (!pHdr->hwndDisplay)
+	//	if (tabLightSel != TAB_DEVICES)
+	//		pHdr->hwndDisplay = CreateDialogIndirect(hInst,
+	//			(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
+	//			hwndDlg, (DLGPROC)LightDlgFrame);
+	//	else
+	//		pHdr->hwndDisplay = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabLightSel], hwndDlg, pHdr->apProc[tabLightSel]);
+
+	//if (pHdr->hwndDisplay) {
+	//	// create control block dialog
+	//	if (pHdr->hwndControl) {
+	//		DestroyWindow(pHdr->hwndControl);
+	//		pHdr->hwndControl = NULL;
+	//	}
+	//	if (tabLightSel == TAB_DEVICES) {
+	//		if (oldTab != TAB_DEVICES) {
+	//			DestroyWindow(pHdr->hwndDisplay);
+	//			pHdr->hwndDisplay = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabLightSel], hwndDlg, pHdr->apProc[tabLightSel]);
+	//		}
+	//	}
+	//	else {
+	//		if (oldTab == TAB_DEVICES) {
+	//			DestroyWindow(pHdr->hwndDisplay);
+	//			pHdr->hwndDisplay = CreateDialogIndirect(hInst,
+	//				(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
+	//				hwndDlg, (DLGPROC)LightDlgFrame);
+	//		}
+	//		pHdr->hwndControl = CreateDialogIndirect(hInst, (DLGTEMPLATE*)pHdr->apRes[tabLightSel], pHdr->hwndDisplay, pHdr->apProc[tabLightSel]);
+	//		RECT mRect;
+	//		GetWindowRect(GetDlgItem(pHdr->hwndDisplay, IDC_STATIC_CONTROLS), &mRect);
+	//		ScreenToClient(pHdr->hwndDisplay, (LPPOINT)&mRect);
+	//		SetWindowPos(pHdr->hwndControl, NULL, mRect.left, mRect.top, 0, 0, SWP_SHOWWINDOW | SWP_NOSIZE | SWP_NOZORDER);
+	//		UpdateZoneList();
+	//	}
+	//	ResizeTab(pHdr->hwndDisplay);
+	//}
 }
 
 const char* lightTabNames[] = { "Colors", "Events Monitoring", "Ambient", "Haptics", "Grid Effect", "Devices and Grids" };
@@ -156,8 +181,12 @@ BOOL CALLBACK TabLightsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
 	{
 		//firstInit = true;
 		CreateTabControl(tab_list, 6, lightTabNames, lightRes, lightsProc);
+		if (!frameDialogue)
+			frameDialogue = CreateDialogIndirect(hInst,
+				(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
+				tab_list, (DLGPROC)LightDlgFrame);
 		TabCtrl_SetCurSel(tab_list, tabLightSel);
-		OnLightSelChanged(tab_list);
+		//OnLightSelChanged(tab_list);
 	} break;
 	case WM_WINDOWPOSCHANGING: {
 		WINDOWPOS* pos = (WINDOWPOS*)lParam;
@@ -181,8 +210,14 @@ BOOL CALLBACK TabLightsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
 				OnLightSelChanged(tab_list);
 		}
 		break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			OnLightSelChanged(tab_list);
+		}
+		break;
 	case WM_DESTROY:
 		ClearOldTabs(tab_list);
+		DestroyWindow(frameDialogue);
 		break;
 	default: return false;
 	}

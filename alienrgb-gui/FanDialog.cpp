@@ -33,13 +33,6 @@ BOOL CALLBACK TabFanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
     switch (message) {
     case WM_INITDIALOG:
     {
-        // set PerfBoost lists...
-        UpdateCombo(GetDlgItem(hDlg, IDC_AC_BOOST), pModes, fan_conf->lastProf->acMode);
-        UpdateCombo(GetDlgItem(hDlg, IDC_DC_BOOST), pModes, fan_conf->lastProf->dcMode);
-
-        ReloadPowerList(power_list);
-        ReloadFanView(fanList);
-
         // So open fan control window...
         fanWindow = GetDlgItem(hDlg, IDC_FAN_CURVE);
         SetWindowLongPtr(fanWindow, GWLP_WNDPROC, (LONG_PTR)FanCurve);
@@ -49,24 +42,8 @@ BOOL CALLBACK TabFanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
         SetDlgItemText(hDlg, IDC_FC_ID, ("ID: " + to_string((unsigned int)mon->acpi->systemID)).c_str());
 
         // Start UI update thread...
-        SetTimer(hDlg, 0, fan_conf->pollingRate, NULL);
+        //SetTimer(hDlg, 0, fan_conf->pollingRate, NULL);
 
-        // OC block
-        if (fan_conf->ocEnable) {
-            if (mon->acpi->isTcc) {
-                EnableWindow(tcc_slider, true);
-                EnableWindow(tcc_edit, true);
-                SendMessage(tcc_slider, TBM_SETRANGE, true, MAKELPARAM(mon->acpi->maxTCC - mon->acpi->maxOffset, mon->acpi->maxTCC));
-                CreateToolTip(tcc_slider, sTip1, fan_conf->lastProf->currentTCC);
-                // Set edit box value to match slider
-                SetDlgItemInt(hDlg, IDC_EDIT_TCC, fan_conf->lastProf->currentTCC, FALSE);
-            }
-            if (mon->acpi->isXMP) {
-                EnableWindow(xmp_slider, true);
-                SendMessage(xmp_slider, TBM_SETRANGE, true, MAKELPARAM(0, 2));
-                CreateToolTip(xmp_slider, sTip2, fan_conf->lastProf->memoryXMP);
-            }
-        }
     } break;
     case WM_COMMAND:
     {
@@ -180,6 +157,39 @@ BOOL CALLBACK TabFanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
             mon->SetOC();
         } break;
         } break;
+    case WM_SHOWWINDOW:
+        if (wParam) {
+            // set PerfBoost lists...
+            UpdateCombo(GetDlgItem(hDlg, IDC_AC_BOOST), pModes, fan_conf->lastProf->acMode);
+            UpdateCombo(GetDlgItem(hDlg, IDC_DC_BOOST), pModes, fan_conf->lastProf->dcMode);
+
+            ReloadPowerList(power_list);
+            ReloadFanView(fanList);
+            // OC block
+            if (fan_conf->ocEnable) {
+                if (mon->acpi->isTcc) {
+                    EnableWindow(tcc_slider, true);
+                    EnableWindow(tcc_edit, true);
+                    SendMessage(tcc_slider, TBM_SETRANGE, true, MAKELPARAM(mon->acpi->maxTCC - mon->acpi->maxOffset, mon->acpi->maxTCC));
+                    CreateToolTip(tcc_slider, sTip1, fan_conf->lastProf->currentTCC);
+                    // Set edit box value to match slider
+                    SetDlgItemInt(hDlg, IDC_EDIT_TCC, fan_conf->lastProf->currentTCC, FALSE);
+                }
+                if (mon->acpi->isXMP) {
+                    EnableWindow(xmp_slider, true);
+                    SendMessage(xmp_slider, TBM_SETRANGE, true, MAKELPARAM(0, 2));
+                    CreateToolTip(xmp_slider, sTip2, fan_conf->lastProf->memoryXMP);
+                }
+            }
+            DrawFan();
+            // start timer
+            SetTimer(hDlg, 0, fan_conf->pollingRate, NULL);
+        }
+        else {
+            // stop timer
+            KillTimer(hDlg, 0);
+        }
+        break;
     case WM_TIMER: {
         mon->GetSensorData();
         string name;
@@ -202,9 +212,10 @@ BOOL CALLBACK TabFanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
         }
         DrawFan();
     } break;
-    case WM_DESTROY:
-        KillTimer(hDlg, 0);
-        break;
+    //case WM_DESTROY:
+    //    KillTimer(hDlg, 0);
+    //    break;
+    default: return 0;
     }
-    return 0;
+    return 1;
 }

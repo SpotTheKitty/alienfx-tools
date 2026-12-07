@@ -204,7 +204,7 @@ LRESULT CALLBACK FanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
         ReloadPowerList(power_list);
         ReloadFanView(fanList);
 
-        SetTimer(hDlg, 0, fan_conf->pollingRate, NULL);
+        //SetTimer(hDlg, 0, fan_conf->pollingRate, NULL);
 
         CheckMenuItem(GetMenu(hDlg), IDM_SETTINGS_STARTWITHWINDOWS, fan_conf->startWithWindows ? MF_CHECKED : MF_UNCHECKED);
         CheckMenuItem(GetMenu(hDlg), IDM_SETTINGS_STARTMINIMIZED, fan_conf->startMinimized ? MF_CHECKED : MF_UNCHECKED);
@@ -377,7 +377,7 @@ LRESULT CALLBACK FanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
     case WM_SIZE:
         if (wParam == SIZE_MINIMIZED) {
             // go to tray...
-            KillTimer(hDlg, 0);
+            //KillTimer(hDlg, 0);
             ShowWindow(fanWindow, SW_HIDE);
             ShowWindow(hDlg, SW_HIDE);
         }
@@ -510,6 +510,16 @@ LRESULT CALLBACK FanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
             mon->SetOC();
         } break;
         } break;
+    case WM_SHOWWINDOW:
+        if (wParam) {
+            // start timer
+            SetTimer(hDlg, 0, fan_conf->pollingRate, NULL);
+        }
+        else {
+            // stop timer
+            KillTimer(hDlg, 0);
+        }
+        break;
     case WM_CLOSE:
         SendMessage(hDlg, SW_SHOW, SIZE_MINIMIZED, 0);
         break;

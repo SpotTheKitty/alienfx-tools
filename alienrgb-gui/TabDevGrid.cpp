@@ -49,8 +49,11 @@ void FindCreateMapping(bool key) {
 
 void InitGridButtonZone() {
     // delete zone buttons...
-    for (DWORD bID = 2000; GetDlgItem(cgDlg, bID); bID++)
+    ShowWindow(cgDlg, SW_HIDE);
+    for (DWORD bID = 2000; GetDlgItem(cgDlg, bID); bID++) {
         DestroyWindow(GetDlgItem(cgDlg, bID));
+    }
+    ShowWindow(cgDlg, SW_SHOW);
     // Create zone buttons...
     HWND bblock = GetDlgItem(cgDlg, IDC_BUTTON_ZONE);
     GetClientRect(bblock, &buttonZone);
@@ -236,6 +239,11 @@ BOOL CALLBACK TabGrid(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
         cgDlg = hDlg;
         RepaintGrid();
 	} break;
+    //case WM_SHOWWINDOW:
+    //    if (wParam) {
+    //        RepaintGrid();
+    //    }
+    //    break;
     case WM_COMMAND: {
         switch (LOWORD(wParam))
         {

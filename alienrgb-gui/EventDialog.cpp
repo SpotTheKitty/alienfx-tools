@@ -94,10 +94,18 @@ BOOL CALLBACK TabEventsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
 		// Set slider
 		SendMessage(s2_slider, TBM_SETRANGE, true, MAKELPARAM(0, 100));
 		SendMessage(s2_slider, TBM_SETTICFREQ, 10, 0);
-		CreateToolTip(s2_slider, sTip2);
-		// Start UI update thread...
-		SetTimer(hDlg, 0, 500, NULL);
 	} break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			// Start UI update thread...
+			SetTimer(hDlg, 0, 500, NULL);
+			CreateToolTip(s2_slider, sTip2);
+		}
+		else {
+			// stop timer
+			KillTimer(hDlg, 0);
+		}
+		break;
 	case WM_APP + 2: {
 		if (activeMapping && !(eventID < activeMapping->events.size()))
 			eventID = 0;

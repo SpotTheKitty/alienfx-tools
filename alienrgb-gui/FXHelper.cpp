@@ -20,7 +20,6 @@ DWORD WINAPI CLightsProc(LPVOID param);
 FXHelper::FXHelper() {
 	stopQuery = CreateEvent(NULL, true, false, NULL);
 	haveLightFX = CreateEvent(NULL, true, false, "LightFXActive");
-	SetState();
 }
 
 FXHelper::~FXHelper() {
@@ -501,11 +500,12 @@ void FXHelper::RefreshHaptics(bool fromRefresh) {
 					if (!fIter->freqID.empty() && fIter->hicut > fIter->lowcut) {
 						double power = 0.0;
 						groupsize++;
+						byte freqDiff = fIter->hicut - fIter->lowcut;
 						// here need to check less bars...
 						for (auto iIter = fIter->freqID.begin(); iIter < fIter->freqID.end(); iIter++)
 							power += (freq[*iIter] > fIter->lowcut ? freq[*iIter] < fIter->hicut ?
-								freq[*iIter] - fIter->lowcut : fIter->hicut - fIter->lowcut : 0);
-						power = power / (fIter->freqID.size() * (fIter->hicut - fIter->lowcut));
+								freq[*iIter] - fIter->lowcut : freqDiff : 0);
+						power = power / (fIter->freqID.size() * freqDiff);
 						f_power += power;
 
 						if (mIter->gauge) {
@@ -545,7 +545,7 @@ void FXHelper::RefreshHaptics(bool fromRefresh) {
 			}
 		}
 		conf->modifyProfile.unlockRead();
-		if (wasChanged && !fromRefresh)
+		if (/*wasChanged &&*/ !fromRefresh)
 			QueryUpdate();
 	}
 }
@@ -733,7 +733,6 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 				lightQuery->lstate.clear();
 				break;
 			case 3: { // scheduled to remove
-				//AlienRGB_SDK::Afx_device* dev = conf->afx_dev.GetDeviceById(pid);
 				delete dev->dev;
 				dev->dev = NULL;
 				lightQuery->lstate.clear();
@@ -744,7 +743,6 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 				byte fbright = (byte)(current.light ?
 					conf->stateDimmed && conf->dimPowerButton ? conf->dimmingPower : conf->fullPower
 					: src->finalBrightness);
-				//AlienRGB_SDK::Afx_device* dev = conf->afx_dev.GetDeviceById(pid);
 				if (dev && dev->present) {
 					if (conf->afx_dev.SetDeviceBrightness(&(*dev), fbright, pbstate)) {
 						src->ClearAndRefresh();
@@ -753,14 +751,12 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 				//DebugPrint("Set brightness " + to_string(src->finalBrightness) + " for device " + to_string(dev->pid) + "\n");
 			} break;
 			case 1: { // update command
-				//AlienRGB_SDK::Afx_device* dev = conf->afx_dev.GetDeviceById(pid);
-				//DebugPrint("Updating device " + to_string(devQ->first) + ", " + to_string(devQ->second.size()) + " lights\n");
-				if (dev && dev_query.size() && dev->present && conf->activeProfile->effects[dev->devID].empty()) {
-					//lightQuery->inUpdate = true;
+				DebugPrint("Updating device " + to_string(dev->pid) + ", " + to_string(dev_query.size()) + " lights, " + to_string(lightQuery->lightQuery.size()) + " in query\n");
+				if (dev && dev_query.size() && dev->present && conf->activeProfile->effects[dev->devID].empty()
+					/*&& lightQuery->lightQuery.size() < dev->lights.size() * 3*/) {
 					dev->dev->SetMultiAction(&dev_query, current.light == 1);
 					//DebugPrint("Set action complete\n");
 					dev->dev->UpdateColors();
-					//lightQuery->inUpdate = false;
 				}
 				dev_query.clear();
 				//DebugPrint("Update complete\n");
@@ -773,7 +769,6 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 			} // no break, set light
 			case 0: { // set light
 				// Check if same color and effect...
-				//src->modifyQuery.lockWrite();
 				auto& lstate = lightQuery->lstate;
 				if (lstate.count(current.light) && current.actsize == lstate[current.light].actsize && 
 						!memcmp(current.actions, lstate[current.light].actions, current.actsize * sizeof(AlienRGB_SDK::Afx_action))) {
