@@ -712,12 +712,14 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 	FXHelper* src = (FXHelper *)ld->src;
 	WORD pid = ld->pid;
 	DeviceUpdateQuery* lightQuery = &src->devLightQuery[pid];
-	LightQueryElement current;
+	LightQueryElement current, pb{ 0,0,0 };
 
 	AlienRGB_SDK::Afx_device* dev = conf->afx_dev.GetDeviceById(pid);
 
 	HANDLE waitArray[2]{ lightQuery->haveNewElement, src->stopQuery };
 	vector<AlienRGB_SDK::Afx_lightblock> dev_query;
+
+	auto& lstate = lightQuery->lstate;
 
 	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
@@ -730,7 +732,11 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 
 			switch (current.command) {
 			case 5: // clear light states
-				lightQuery->lstate.clear();
+				lstate.clear();
+				// ... but keep power button state, if present!
+				if (pb.actsize) {
+					memcpy(lstate[pb.light].actions, pb.actions, 2 * sizeof(AlienRGB_SDK::Afx_action));
+				}
 				break;
 			case 3: { // scheduled to remove
 				delete dev->dev;
@@ -766,10 +772,10 @@ DWORD WINAPI CLightsProc(LPVOID param) {
 					memcpy(&current.actions[1], current.actions, sizeof(AlienRGB_SDK::Afx_action));
 				current.actions[0].type = current.actions[1].type = AlienRGB_SDK::AlienFX_A_Power;
 				current.actsize = 2;
+				pb = current;
 			} // no break, set light
 			case 0: { // set light
 				// Check if same color and effect...
-				auto& lstate = lightQuery->lstate;
 				if (lstate.count(current.light) && current.actsize == lstate[current.light].actsize && 
 						!memcmp(current.actions, lstate[current.light].actions, current.actsize * sizeof(AlienRGB_SDK::Afx_action))) {
 					// skip light update

@@ -263,5 +263,5 @@ void CMonProc(LPVOID param) {
 			}
 		}
 	}
-	//DebugPrint("Mon: poll ended\n");
+	DebugPrint("Mon: poll ended\n");
 }

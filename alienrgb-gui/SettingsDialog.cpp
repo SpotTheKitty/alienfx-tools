@@ -200,7 +200,7 @@ BOOL CALLBACK TabSettingsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 		case IDC_CHECK_FC:
 			fan_conf->forceControl = state;
 			if (mon)
-				mon->SetCurrentMode();
+				mon->ToggleMode();
 			break;
 		case IDC_CHECK_LIGHTNAMES:
 			conf->showGridNames = state;

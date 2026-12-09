@@ -10,7 +10,6 @@ private:
 	bool stopped = true;
 	void Run();
 	void Finish();
-	void ToggleMode();
 	GUID* sch_guid, perfset;
 public:
 	AlienFan_SDK::Control* acpi;
@@ -37,5 +36,6 @@ public:
 	void ResetBoost();
 	void SetOC();
 	void SetCpuModes();
+	void ToggleMode();
 };
 

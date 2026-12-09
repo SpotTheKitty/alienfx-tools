@@ -328,7 +328,7 @@ LRESULT CALLBACK FanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
             break;
         case IDM_SETTINGS_FC:
             ToggleValue(fan_conf->diskSensors, wmId);
-            mon->SetCurrentMode();
+            mon->ToggleMode();
             break;
         case IDC_FAN_RESET:
         {

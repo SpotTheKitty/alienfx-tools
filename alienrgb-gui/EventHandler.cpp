@@ -344,15 +344,42 @@ LRESULT CALLBACK acProc(int nCode, WPARAM wParam, LPARAM lParam) {
 	return CallNextHookEx(NULL, nCode, wParam, lParam);
 }
 
+struct WaitCtx {
+	HANDLE hProcess;
+	HANDLE hWait;
+};
+
+static VOID CALLBACK WaitCallback(PVOID hWaitObject,BOOLEAN flag) {
+	auto* ctx = static_cast<WaitCtx*>(hWaitObject);
+	UnregisterWaitEx(ctx->hWait, NULL);
+	CloseHandle(ctx->hProcess);
+	delete ctx;
+	if (!flag) {
+		//eve->SwitchActiveProfile(NULL);
+		eve->CheckProfileChange();
+	}
+}
+
 // Create/destroy callback - switch profile if new/closed process in app list
 static VOID CALLBACK CCreateProc(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
-
-	if (idObject == OBJID_WINDOW && idChild == CHILDID_SELF && conf->FindProfileByApp(GetProcessData(hwnd))) {
+	profile* prof;
+	if (hwnd && idObject == OBJID_WINDOW && idChild == CHILDID_SELF && (prof = conf->FindProfileByApp(GetProcessData(hwnd)))) {
 		DebugPrint("Events: triggered\n");
-		if (conf->noDesktop && dwEvent == EVENT_OBJECT_DESTROY) {
-			eve->SwitchActiveProfile(NULL);
-		}
-		eve->CheckProfileChange();
+		if (dwEvent == EVENT_OBJECT_DESTROY && prof == conf->activeProfile) {
+			DWORD prcId;
+			GetWindowThreadProcessId(hwnd, &prcId);
+			HANDLE hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, prcId);
+			auto* ctx = new WaitCtx{ hProcess, nullptr };
+			RegisterWaitForSingleObject(
+				&ctx->hWait,
+				hProcess,
+				WaitCallback,
+				ctx,
+				2000,
+				WT_EXECUTEONLYONCE | WT_EXECUTEINWAITTHREAD
+			);
+		} else
+			eve->CheckProfileChange();
 	}
 }
 
