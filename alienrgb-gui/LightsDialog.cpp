@@ -50,9 +50,12 @@ BOOL CALLBACK LightDlgFrame(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPara
 		GetWindowRect(GetDlgItem(hDlg, IDC_STATIC_ZONES), &mRect);
 		ScreenToClient(hDlg, (LPPOINT)&mRect);
 		SetWindowPos(zsDlg, NULL, mRect.left, mRect.top, 0, 0, SWP_SHOWWINDOW | SWP_NOSIZE | SWP_NOZORDER);
-
-		CreateGridBlock(gridTab, (DLGPROC)TabGrid);
 	} break;
+	case WM_SHOWWINDOW:
+		if (wParam) {
+			CreateGridBlock(gridTab, (DLGPROC)TabGrid);
+		}
+		break;
 	case WM_APP + 2: {
 		if (activeMapping) {
 			zonemap zone = *conf->FindZoneMap(activeMapping->group);
@@ -179,12 +182,10 @@ BOOL CALLBACK TabLightsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
 	{
 	case WM_INITDIALOG:
 	{
-		//firstInit = true;
 		CreateTabControl(tab_list, 6, lightTabNames, lightRes, lightsProc);
-		if (!frameDialogue)
-			frameDialogue = CreateDialogIndirect(hInst,
-				(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
-				tab_list, (DLGPROC)LightDlgFrame);
+		frameDialogue = CreateDialogIndirect(hInst,
+			(DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, MAKEINTRESOURCE(IDD_LIGHT_TEMPLATE), RT_DIALOG))),
+			tab_list, (DLGPROC)LightDlgFrame);
 		TabCtrl_SetCurSel(tab_list, tabLightSel);
 		//OnLightSelChanged(tab_list);
 	} break;
@@ -218,6 +219,7 @@ BOOL CALLBACK TabLightsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
 	case WM_DESTROY:
 		ClearOldTabs(tab_list);
 		DestroyWindow(frameDialogue);
+		//frameDialogue = NULL;
 		break;
 	default: return false;
 	}

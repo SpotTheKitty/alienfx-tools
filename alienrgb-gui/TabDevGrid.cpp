@@ -129,10 +129,17 @@ void RecalcGridZone(RECT* what = NULL) {
                         }
                     }
                     if (cs->color.size()) {
-                        if (colorGrid[ind].first.br == 0xff)
-                            colorGrid[ind].first = Act2Code(&cs->color.front());
-                        if (colorGrid[ind].last.br == 0xff)
-                            colorGrid[ind].last = Act2Code(&cs->color.back());
+                        AlienRGB_SDK::Afx_action fa;
+                        if (colorGrid[ind].first.br == 0xff) {
+                            fa = cs->color.front();
+                            fxhl->ChangeAccent(&fa);
+                            colorGrid[ind].first = Act2Code(&fa);
+                        }
+                        if (colorGrid[ind].last.br == 0xff) {
+                            fa = cs->color.back();
+                            fxhl->ChangeAccent(&fa);
+                            colorGrid[ind].last = Act2Code(&fa);
+                        }
                     }
                 }
             }
@@ -425,6 +432,23 @@ BOOL CALLBACK TabGrid(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
 	return true;
 }
 
+void OnGridSelChanged(HWND hwndDlg)
+{
+    // Get the dialog header data.
+    HWND pHdr = (HWND)GetWindowLongPtr(hwndDlg, GWLP_USERDATA);
+
+    // Get the index of the selected tab.
+    conf->gridTabSel = TabCtrl_GetCurSel(hwndDlg);
+    if (conf->gridTabSel < 0) conf->gridTabSel = 0;
+    conf->mainGrid = &conf->afx_dev.GetGrids()->at(conf->gridTabSel);
+    if (colorGrid) {
+        delete[] colorGrid;
+        colorGrid = NULL;
+    }
+
+    RepaintGrid();
+}
+
 void CreateGridBlock(HWND gridTab, DLGPROC func, bool needAddDel) {
 
     RECT rcDisplay;
@@ -453,37 +477,26 @@ void CreateGridBlock(HWND gridTab, DLGPROC func, bool needAddDel) {
 
     TabCtrl_SetMinTabWidth(gridTab, 10);
 
-    if (!GetWindowLongPtr(gridTab, GWLP_USERDATA)) {
-        HWND hwndDisplay = CreateDialogIndirect(hInst,
-            (DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, 
-                MAKEINTRESOURCE(needAddDel ? IDD_GRIDBLOCK : IDD_GRIDBLOCK_SIMPLE), RT_DIALOG))),
-            gridTab, func);
+    HWND hwndDisplay = (HWND) GetWindowLongPtr(gridTab, GWLP_USERDATA);
 
-        SetWindowLongPtr(gridTab, GWLP_USERDATA, (LONG_PTR)hwndDisplay);
-
-        SetWindowPos(hwndDisplay, NULL,
-            rcDisplay.left, rcDisplay.top,
-            rcDisplay.right - rcDisplay.left,
-            rcDisplay.bottom - rcDisplay.top,
-            SWP_SHOWWINDOW);
+    if (hwndDisplay) {
+        DestroyWindow(hwndDisplay);
     }
+    hwndDisplay = CreateDialogIndirect(hInst,
+        (DLGTEMPLATE*)LockResource(LoadResource(hInst, FindResource(NULL, 
+            MAKEINTRESOURCE(needAddDel ? IDD_GRIDBLOCK : IDD_GRIDBLOCK_SIMPLE), RT_DIALOG))),
+        gridTab, func);
+
+    SetWindowLongPtr(gridTab, GWLP_USERDATA, (LONG_PTR)hwndDisplay);
+
+    SetWindowPos(hwndDisplay, NULL,
+        rcDisplay.left, rcDisplay.top,
+        rcDisplay.right - rcDisplay.left,
+        rcDisplay.bottom - rcDisplay.top,
+        SWP_SHOWWINDOW);
+
 
     TabCtrl_SetCurSel(gridTab, conf->gridTabSel);
+    //OnGridSelChanged(gridTab);
 }
 
-void OnGridSelChanged(HWND hwndDlg)
-{
-    // Get the dialog header data.
-    HWND pHdr = (HWND)GetWindowLongPtr(hwndDlg, GWLP_USERDATA);
-
-    // Get the index of the selected tab.
-    conf->gridTabSel = TabCtrl_GetCurSel(hwndDlg);
-    if (conf->gridTabSel < 0) conf->gridTabSel = 0;
-    conf->mainGrid = &conf->afx_dev.GetGrids()->at(conf->gridTabSel);
-    if (colorGrid) {
-        delete[] colorGrid;
-        colorGrid = NULL;
-    }
-
-    RepaintGrid();
-}

@@ -149,12 +149,12 @@ void UpdateLightDevices() {
 				if (fxd.arrived) {
 					fxhl->SetState(true);
 					fxhl->UpdateGlobalEffect(&fxd);
-					fxhl->QueryCommand(fxd.pid, LightQueryElement({ 0, 2 }));
+					//fxhl->QueryCommand(fxd.pid, LightQueryElement({ 0, FX_DEVICE_BRIGHTNESS }));
 				}
 				else {
 					if (!fxd.present && fxd.dev) {
 						// Schedule device removal
-						fxhl->QueryCommand(fxd.pid, LightQueryElement({ 0, 3 }));
+						fxhl->QueryCommand(fxd.pid, LightQueryElement({ 0, FX_DEVICE_REMOVE }));
 					}
 				}
 			}
@@ -401,8 +401,10 @@ const DWORD resTabs[] = { IDD_DIALOG_LIGHTS, IDD_DIALOG_FAN, IDD_DIALOG_PROFILES
 const DLGPROC procTabs[] = { (DLGPROC)TabLightsDialog, (DLGPROC)TabFanDialog, (DLGPROC)TabProfilesDialog, (DLGPROC)TabSettingsDialog };
 
 void SetMainTabs() {
-	CreateTabControl(GetDlgItem(mDlg, IDC_TAB_MAIN), 4, mainTabs, resTabs, procTabs);
-	OnSelChanged();
+	if (mDlg) {
+		CreateTabControl(GetDlgItem(mDlg, IDC_TAB_MAIN), 4, mainTabs, resTabs, procTabs);
+		OnSelChanged();
+	}
 }
 
 BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -434,8 +436,8 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			break;
 		case IDM_EXIT: case IDC_BUTTON_MINIMIZE:
 			//eve->notInDestroy = false;
-			//SendMessage(hDlg, WM_DESTROY, 0, 0);
-			DestroyWindow(hDlg);
+			SendMessage(hDlg, WM_DESTROY, 0, 0);
+			//DestroyWindow(hDlg);
 			break;
 		case IDM_ABOUT:
 			DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hDlg, About);
@@ -620,7 +622,8 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 		int idx = GetMenuItemID((HMENU)lParam, LOWORD(wParam));
 		switch (idx) {
 		case ID_TRAYMENU_EXIT:
-			DestroyWindow(hDlg);
+			SendMessage(hDlg, WM_DESTROY, 0, 0);
+			//DestroyWindow(hDlg);
 			break;
 		case ID_TRAYMENU_REFRESH:
 			fxhl->ClearAndRefresh();
@@ -675,10 +678,11 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 				((POWERBROADCAST_SETTING*)lParam)->PowerSetting == GUID_SESSION_DISPLAY_STATUS ||
 				((POWERBROADCAST_SETTING*)lParam)->PowerSetting == GUID_MONITOR_POWER_ON)) {
 				// react state change state
-				fxhl->stateScreen = ((POWERBROADCAST_SETTING*)lParam)->Data[0] > 0;
-				fxhl->stateDim = ((POWERBROADCAST_SETTING*)lParam)->Data[0] == 2;
+				bool stateChanged = fxhl->stateScreen != (fxhl->stateScreen = ((POWERBROADCAST_SETTING*)lParam)->Data[0] > 0);
+				stateChanged |= fxhl->stateDim != (fxhl->stateDim = ((POWERBROADCAST_SETTING*)lParam)->Data[0] == 2);
 				DebugPrint("Screen state changed to " + to_string(((POWERBROADCAST_SETTING*)lParam)->Data[0]) + "\n");
-				eve->ChangeEffectMode();
+				if (stateChanged)
+					eve->ChangeEffectMode();
 			}
 		} break;
 		case PBT_APMSUSPEND:

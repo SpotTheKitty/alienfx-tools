@@ -359,8 +359,6 @@ BOOL CALLBACK TabDevicesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 		if (!activeDevice)
 			activeDevice = &conf->afx_dev.fxdevs.front();
 
-		CreateGridBlock(gridTab, (DLGPROC)TabGrid, true);
-
 		oldproc = (WNDPROC)SetWindowLongPtr(GetDlgItem(hDlg, IDC_EDIT_GRID), GWLP_WNDPROC, (LONG_PTR)GridNameEdit);
 
 	} break;
@@ -664,6 +662,7 @@ BOOL CALLBACK TabDevicesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 			// Reset brightness
 			for (auto& dev : conf->afx_dev.fxdevs)
 				conf->afx_dev.SetDeviceBrightness(&dev, 255, true);
+			CreateGridBlock(gridTab, (DLGPROC)TabGrid, true);
 			RedrawDevList();
 		}
 		else {

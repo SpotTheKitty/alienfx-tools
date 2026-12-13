@@ -19,7 +19,7 @@ void RebuildGEColorsList(HWND hDlg) {
 	HWND eff_list = GetDlgItem(hDlg, IDC_COLORS_LIST);
 
 	ListView_DeleteAllItems(eff_list);
-	ListView_SetExtendedListViewStyle(eff_list, LVS_EX_FULLROWSELECT);
+	ListView_SetExtendedListViewStyle(eff_list, LVS_EX_BORDERSELECT); //LVS_EX_FULLROWSELECT);
 
 	HIMAGELIST hOld = ListView_GetImageList(eff_list, LVSIL_SMALL);
 	if (hOld) {
