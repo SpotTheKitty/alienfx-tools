@@ -104,7 +104,7 @@ vector<AlienRGB_SDK::Afx_action> ParseActions(vector<ARG>* args, int startPos) {
 
 int main(int argc, char* argv[])
 {
-	printf("alienrgb-cli v10.2.0.1\n");
+	printf("alienrgb-cli v10.2.1\n");
 	if (argc < 2)
 	{
 		printUsage();
